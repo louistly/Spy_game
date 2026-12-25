@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Шпион — игра на одном телефоне</title>
+<meta name="claude:search" content="Игра «Шпион» для компании из 4–15 человек на одном телефоне, на русском и английском. Можно выбрать классический режим или режим, где у шпионов другая локация, темы и число шпионов, а затем раздать карты по кругу. Spy party game.">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#dfe8e6;--panel:#f7faf9;--ink:#102a2e;--mute:#4d686b;--line:#aec2c0;--acc:#f2b807;--on:#102a2e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c2024;--panel:#143036;--ink:#e8f1ef;--mute:#94b0b1;--line:#31555a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c2024;--panel:#143036;--ink:#e8f1ef;--mute:#94b0b1;--line:#31555a}
+*{box-sizing:inherit;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+main{max-width:460px;margin:auto;padding:16px}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif;margin:0}
+h1{font-size:2rem}h2{font-size:1rem;margin:22px 0 8px}
+header{display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(6,1fr)}
+.two{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+button{font:600 1rem "Golos Text",system-ui,sans-serif;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:8px;cursor:pointer}
+button[aria-pressed=true],.main{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.wide{width:100%;margin-top:10px}.main{min-height:58px;font-size:1.1rem}
+small,p{color:var(--mute)}
+.stage{min-height:calc(100vh - 140px);min-height:calc(100svh - 140px);display:flex;flex-direction:column;justify-content:center;text-align:center}
+.card{background:var(--panel);border:2px dashed var(--line);border-radius:18px;padding:44px 16px;margin:18px 0;min-height:240px;display:flex;flex-direction:column;justify-content:center}
+.big{font-size:clamp(1.4rem,7vw,2.1rem);overflow-wrap:anywhere}
+ul{text-align:left;padding-left:20px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const T={
+ru:{title:"Шпион",mode:"Режим",classic:"Классика",cHint:"Шпион видит только свою роль.",other:"Другая локация",oHint:"Шпионы получают другую локацию и не знают, что они шпионы.",players:"Игроки",spies:"Шпионы",bal:"⚖ Баланс",pickP:"Сначала выберите число игроков.",themes:"Темы локаций",rand:"🎲 Случайная тема",start:"Раздать карты",need:"Выберите: ",pass:"Передайте телефон",player:"Игрок",of:"из",open:"Открыть мою карту",only:"Убедитесь, что экран видите только вы.",loc:"Ваша локация",role:"Ваша роль",spy:"Шпион",hide:"Запомнил, скрыть",go:"Все карты розданы",goT:"Задавайте друг другу вопросы и ищите шпиона.",end:"Завершить игру",sure:"Точно? Нажмите, чтобы открыть ответы",res:"Итоги",were:"Шпионы",pl:"Локация игроков",sl:"Локация шпионов",again:"Новый раунд",set:"Настройки",rs:"↻ Перезапустить игру",rsQ:"Перезапустить? Текущая раздача будет сброшена.",re:"Раздать заново",back:"Продолжить раздачу"},
+en:{title:"Spy",mode:"Mode",classic:"Classic",cHint:"The spy sees only their role.",other:"Different location",oHint:"Spies get another location and don’t know they are spies.",players:"Players",spies:"Spies",bal:"⚖ Balance",pickP:"Choose the number of players first.",themes:"Location themes",rand:"🎲 Random theme",start:"Deal cards",need:"Choose: ",pass:"Pass the phone",player:"Player",of:"of",open:"Show my card",only:"Make sure only you can see the screen.",loc:"Your location",role:"Your role",spy:"Spy",hide:"Got it, hide",go:"All cards dealt",goT:"Ask each other questions and find the spy.",end:"End game",sure:"Sure? Tap to reveal answers",res:"Results",were:"Spies",pl:"Players’ location",sl:"Spies’ location",again:"New round",set:"Settings",rs:"↻ Restart game",rsQ:"Restart? The current deal will be discarded.",re:"Deal again",back:"Continue dealing"}};
+const D=[
+["Город|City","Банк|Bank;Больница|Hospital;Школа|School;Ресторан|Restaurant;Театр|Theater;Музей|Museum;Супермаркет|Supermarket;Вокзал|Train station;Библиотека|Library;Полиция|Police station;Парк|Park;Кинотеатр|Cinema;Пожарная часть|Fire station"],
+["Путешествия|Travel","Аэропорт|Airport;Самолёт|Airplane;Отель|Hotel;Пляж|Beach;Круизный лайнер|Cruise ship;Поезд|Train;Горнолыжный курорт|Ski resort;Кемпинг|Campsite;Таможня|Customs;Пустыня|Desert;Сафари|Safari;Пирамиды|Pyramids"],
+["Развлечения|Fun","Цирк|Circus;Зоопарк|Zoo;Казино|Casino;Аквапарк|Water park;Боулинг|Bowling alley;Караоке|Karaoke bar;Ночной клуб|Nightclub;Парк аттракционов|Amusement park;Стадион|Stadium;Каток|Ice rink;Квест-комната|Escape room;Свадьба|Wedding"],
+["Работа|Work","Офис|Office;Стройка|Construction site;Завод|Factory;Ферма|Farm;Автосервис|Car repair shop;Киностудия|Film studio;Редакция|Newsroom;Лаборатория|Laboratory;Шахта|Mine;Пекарня|Bakery;Салон красоты|Beauty salon;Суд|Courtroom"],
+["Фантастика|Sci-fi & fantasy","Космическая станция|Space station;База на Марсе|Mars base;Подводный город|Underwater city;Замок волшебника|Wizard’s castle;Логово дракона|Dragon’s lair;Машина времени|Time machine;Корабль пришельцев|Alien ship;Школа магии|School of magic;Город роботов|Robot city;Остров динозавров|Dinosaur island;Заколдованный лес|Enchanted forest;Бункер после апокалипсиса|Post-apocalypse bunker"],
+["История|History","Пиратский корабль|Pirate ship;Рыцарский турнир|Knights’ tournament;Римский Колизей|Roman Colosseum;Деревня викингов|Viking village;Королевский дворец|Royal palace;Дикий Запад|Wild West;Древний Египет|Ancient Egypt;Пещера первобытных людей|Cave dwellers’ cave;Средневековый рынок|Medieval market;Самурайское додзё|Samurai dojo;Олимпия в Древней Греции|Ancient Olympia;Монастырь|Monastery"]
+].map(a=>({n:a[0].split("|"),l:a[1].split(";").map(x=>x.split("|"))}));
+const KEY="spy-settings",TTL=18e5;
+let lang="ru",mode=null,n=0,s=0,sel=new Set(),rnd=false,view="setup",i=0,game=null,sure=false,lastLoc="",lockT;
+try{const v=JSON.parse(localStorage.getItem(KEY))||{};if(v.lang==="en")lang="en";if(Date.now()-v.t<TTL&&v.n>=4&&v.n<=15)n=v.n}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({lang,n,t:Date.now()}))}catch(e){}}
+const rand=m=>crypto.getRandomValues(new Uint32Array(1))[0]%m;
+const L=a=>a[lang==="ru"?0:1];
+const max=()=>Math.floor((n-1)/2);
+const btn=(a,v,label,on,cls="")=>`<button class="${cls}" data-a="${a}" data-v="${v}" ${on===undefined?"":`aria-pressed="${on}"`}>${label}</button>`;
+function deal(){
+ const pool=rnd?D.map((_,k)=>k):[...sel];
+ const all=pool.flatMap(k=>D[k].l);
+ const th=D[pool[rand(pool.length)]].l;
+ let a;do a=th[rand(th.length)];while(a[0]===lastLoc&&all.length>1);
+ lastLoc=a[0];
+ const rest=th.filter(x=>x!==a),b=rest[rand(rest.length)];
+ const ids=[...Array(n).keys()];
+ for(let k=n-1;k>0;k--){const j=rand(k+1);[ids[k],ids[j]]=[ids[j],ids[k]]}
+ game={a,b,spies:new Set(ids.slice(0,s)),mode};
+ i=0;sure=false;view="pass";save();
+}
+function render(){
+ const t=T[lang];document.documentElement.lang=lang;
+ let h="";
+ if(view==="setup"){
+  const miss=[!mode&&t.mode,!n&&t.players,!s&&t.spies,!rnd&&!sel.size&&t.themes].filter(Boolean);
+  h=`<header><h1>${t.title}</h1>${btn("lang","",lang==="ru"?"English":"Русский")}</header>
+  <h2>${t.mode}</h2><div class="two">${btn("mode","classic",t.classic,mode==="classic")}${btn("mode","other",t.other,mode==="other")}</div>
+  <small>${mode?(mode==="classic"?t.cHint:t.oHint):""}</small>
+  <h2>${t.players}</h2><div class="grid">${[...Array(12)].map((_,k)=>btn("n",k+4,k+4,n===k+4)).join("")}</div>
+  <h2>${t.spies}</h2>${n?`<div class="grid">${[...Array(max())].map((_,k)=>btn("s",k+1,k+1,s===k+1)).join("")}</div>${btn("bal","",t.bal,undefined,"wide")}`:`<small>${t.pickP}</small>`}
+  <h2>${t.themes}</h2>${btn("rnd","",t.rand,rnd,"wide")}<div class="two" style="margin-top:8px">${D.map((d,k)=>btn("th",k,L(d.n),sel.has(k))).join("")}</div>
+  <button class="main wide" data-a="start" ${miss.length?"disabled":""}>${t.start}</button>
+  ${miss.length?`<p>${t.need}${miss.join(", ").toLowerCase()}</p>`:""}`;
+ }else if(view==="pass"){
+  h=`<div class="stage"><p>${t.pass}</p><div class="card"><div class="big">${t.player} ${i+1}</div><p>${i+1} ${t.of} ${n}</p></div><p>${t.only}</p>${btn("open","",t.open,undefined,"main wide lock")}${btn("ask","",t.rs,undefined,"wide lock")}</div>`;
+ }else if(view==="card"){
+  const spy=game.spies.has(i),cl=spy&&game.mode==="classic";
+  h=`<div class="stage"><p>${t.player} ${i+1}</p><div class="card"><p>${cl?t.role:t.loc}</p><div class="big">${cl?t.spy:L(spy?game.b:game.a)}</div></div>${btn("hide","",t.hide,undefined,"main wide lock")}${btn("ask","",t.rs,undefined,"wide lock")}</div>`;
+ }else if(view==="ask"){
+  h=`<div class="stage"><h2>${t.rsQ}</h2>${btn("again","",t.re,undefined,"main wide lock")}${btn("set","",t.set,undefined,"wide lock")}${btn("back","",t.back,undefined,"wide lock")}</div>`;
+ }else if(view==="play"){
+  h=`<div class="stage"><h2>${t.go}</h2><p>${t.goT}</p>${btn("end","",sure?t.sure:t.end,undefined,"main wide lock")}</div>`;
+ }else{
+  h=`<div class="stage"><h1>${t.res}</h1><div class="card"><p>${t.were}</p><div class="big">${[...game.spies].sort((a,b)=>a-b).map(k=>k+1).join(", ")}</div><p>${t.pl}</p><b>${L(game.a)}</b>${game.mode==="other"?`<p>${t.sl}</p><b>${L(game.b)}</b>`:""}</div>${btn("again","",t.again,undefined,"main wide lock")}${btn("set","",t.set,undefined,"wide lock")}</div>`;
+ }
+ app.innerHTML=h;
+ clearTimeout(lockT);
+ const locked=app.querySelectorAll(".lock");
+ locked.forEach(b=>b.disabled=true);
+ lockT=setTimeout(()=>locked.forEach(b=>b.disabled=false),1000);
+}
+app.onclick=e=>{
+ const b=e.target.closest("button");if(!b||b.disabled)return;
+ const {a,v}=b.dataset;
+ if(a==="lang"){lang=lang==="ru"?"en":"ru";save()}
+ if(a==="mode")mode=v;
+ if(a==="n"){n=+v;if(s>max())s=0;save()}
+ if(a==="s")s=+v;
+ if(a==="bal")s=n<=6?1:n<=10?2:3;
+ if(a==="rnd"){rnd=!rnd;sel.clear()}
+ if(a==="th"){rnd=false;sel.has(+v)?sel.delete(+v):sel.add(+v)}
+ if(a==="start"||a==="again")deal();
+ if(a==="open")view="card";
+ if(a==="ask")view="ask";
+ if(a==="back")view="pass";
+ if(a==="hide"){i++;view=i<n?"pass":"play"}
+ if(a==="end"){if(sure)view="result";else sure=true}
+ if(a==="set"){view="setup";game=null}
+ const y=scrollY;render();scrollTo(0,view==="setup"&&a!=="set"?y:0);
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&view==="card"){view="pass";render()}});
+render();
+</script>
+</body>
+</html>
